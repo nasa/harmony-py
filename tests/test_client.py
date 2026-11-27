@@ -30,7 +30,12 @@ from harmony.request import (
     JobsRequest,
     StepsRequest,
 )
-from harmony.client import Client, ProcessingFailedException, DEFAULT_JOB_LABEL
+from harmony.client import (
+    BatchSubmissionException,
+    Client,
+    ProcessingFailedException,
+    DEFAULT_JOB_LABEL,
+)
 from harmony.config import Environment
 
 
@@ -2744,18 +2749,59 @@ def test_submit_batch(mocker):
         submit_mock.assert_any_call(r)
 
 
-def test_submit_batch_raises_on_failed_submission(mocker):
+def test_submit_batch_keeps_job_ids_when_requests_fail(mocker):
+    client = Client(should_validate_auth=False)
+    errors_by_request = {
+        'no-granules-request': Exception('Bad Request', 'Error: No matching granules found.'),
+        'invalid-request': Exception('Cannot submit the request'),
+    }
+
+    def fake_submit(request):
+        if request in errors_by_request:
+            raise errors_by_request[request]
+        return f'job-for-{request}'
+
+    mocker.patch.object(client, 'submit', side_effect=fake_submit)
+
+    with pytest.raises(BatchSubmissionException) as exc_info:
+        client.submit_batch(['a', 'no-granules-request', 'b', 'invalid-request'])
+
+    e = exc_info.value
+    assert e.results == ['job-for-a', None, 'job-for-b', None]
+    assert e.errors == {
+        1: errors_by_request['no-granules-request'],
+        3: errors_by_request['invalid-request'],
+    }
+    assert e.__cause__ is errors_by_request['no-granules-request']
+    assert str(e).startswith('2 of 4 requests in the batch failed to submit: request 1: ')
+    assert 'No matching granules found.' in str(e)
+    assert 'request 3: Cannot submit the request' in str(e)
+
+
+def test_submit_batch_exception_is_caught_by_except_exception(mocker):
+    client = Client(should_validate_auth=False)
+    mocker.patch.object(client, 'submit', side_effect=Exception('submission failed'))
+
+    with pytest.raises(Exception, match='submission failed'):
+        client.submit_batch(['bad-request'])
+
+
+def test_submit_batch_waits_for_every_submission_before_raising(mocker):
     client = Client(should_validate_auth=False)
 
     def fake_submit(request):
         if request == 'bad-request':
             raise Exception('submission failed')
-        return 'job-ok'
+        time.sleep(0.2)
+        return 'job-slow'
 
-    mocker.patch.object(client, 'submit', side_effect=fake_submit)
+    submit_mock = mocker.patch.object(client, 'submit', side_effect=fake_submit)
 
-    with pytest.raises(Exception, match='submission failed'):
-        client.submit_batch(['bad-request', 'good-request'])
+    with pytest.raises(BatchSubmissionException) as exc_info:
+        client.submit_batch(['bad-request', 'slow-request'])
+
+    assert exc_info.value.results == [None, 'job-slow']
+    assert submit_mock.call_count == 2
 
 
 def test_wait_for_batch(mocker):

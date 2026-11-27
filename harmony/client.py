@@ -163,6 +163,29 @@ class ProcessingFailedException(Exception):
         self.job_id = job_id
 
 
+class BatchSubmissionException(Exception):
+    """Indicates that one or more requests in a ``submit_batch()`` batch failed to submit.
+
+    The other requests in the batch were still submitted, so their results (typically Harmony
+    Job IDs) are kept here rather than lost.
+    """
+
+    def __init__(self, results: List[Any], errors: Dict[int, Exception]):
+        """Constructs the exception
+        Args:
+            results: One result per request in the batch, in the same order as the
+                requests: what ``submit()`` returned, or None for a request that failed.
+            errors: The exception raised for each request that failed, keyed by that
+                request's index in the batch.
+        """
+        failures = '; '.join(f'request {index}: {error}' for index, error in errors.items())
+        super().__init__(
+            f'{len(errors)} of {len(results)} requests in the batch failed to submit: {failures}'
+        )
+        self.results = results
+        self.errors = errors
+
+
 # Mapping of request types to their corresponding URL endpoints
 # Uses lambda functions to dynamically construct URLs based on the request type
 # and request.
@@ -722,12 +745,25 @@ class Client:
             returned by ``submit()`` (typically a Harmony Job ID).
 
         Raises:
-            Exception: If any individual submission fails, the corresponding exception is
-                raised once that submission's result is reached. Other submissions in the
-                batch are not canceled.
+            BatchSubmissionException: If any request fails to submit, e.g. because Harmony
+                rejects it with "No matching granules found". It's raised only after every
+                request in the batch has been submitted, and holds the results of the
+                requests that were submitted (``results``, with None for each request that
+                failed) and the exception for each request that failed (``errors``, keyed by
+                the request's index in ``requests``).
         """
         futures = [self.executor.submit(self.submit, request) for request in requests]
-        return [future.result() for future in futures]
+        results = []
+        errors = {}
+        for index, future in enumerate(futures):
+            try:
+                results.append(future.result())
+            except Exception as e:
+                results.append(None)
+                errors[index] = e
+        if errors:
+            raise BatchSubmissionException(results, errors) from next(iter(errors.values()))
+        return results
 
     def status(self, job_id: str) -> dict:
         """Retrieve a submitted job's metadata from Harmony.
