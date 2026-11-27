@@ -167,7 +167,9 @@ class BatchSubmissionException(Exception):
     """Indicates that one or more requests in a ``submit_batch()`` batch failed to submit.
 
     The other requests in the batch were still submitted, so their results (typically Harmony
-    Job IDs) are kept here rather than lost.
+    Job IDs) are kept here rather than lost: ``results`` has one per request, with None for
+    each request that failed, and ``job_ids`` has only those of the requests that were
+    submitted, in batch order, ready to pass to ``wait_for_batch()`` and ``download_batch()``.
     """
 
     def __init__(self, results: List[Any], errors: Dict[int, Exception]):
@@ -184,6 +186,7 @@ class BatchSubmissionException(Exception):
         )
         self.results = results
         self.errors = errors
+        self.job_ids = [result for index, result in enumerate(results) if index not in errors]
 
 
 # Mapping of request types to their corresponding URL endpoints
@@ -749,8 +752,9 @@ class Client:
                 rejects it with "No matching granules found". It's raised only after every
                 request in the batch has been submitted, and holds the results of the
                 requests that were submitted (``results``, with None for each request that
-                failed) and the exception for each request that failed (``errors``, keyed by
-                the request's index in ``requests``).
+                failed, and ``job_ids``, with only the submitted requests' results) and the
+                exception for each request that failed (``errors``, keyed by the request's
+                index in ``requests``).
         """
         futures = [self.executor.submit(self.submit, request) for request in requests]
         results = []
