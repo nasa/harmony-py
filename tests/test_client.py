@@ -2768,6 +2768,7 @@ def test_submit_batch_keeps_job_ids_when_requests_fail(mocker):
 
     e = exc_info.value
     assert e.results == ['job-for-a', None, 'job-for-b', None]
+    assert e.job_ids == ['job-for-a', 'job-for-b']
     assert e.errors == {
         1: errors_by_request['no-granules-request'],
         3: errors_by_request['invalid-request'],
@@ -2801,6 +2802,7 @@ def test_submit_batch_waits_for_every_submission_before_raising(mocker):
         client.submit_batch(['bad-request', 'slow-request'])
 
     assert exc_info.value.results == [None, 'job-slow']
+    assert exc_info.value.job_ids == ['job-slow']
     assert submit_mock.call_count == 2
 
 
