@@ -20,6 +20,8 @@ from responses import registries
 from urllib3.util.retry import Retry
 from harmony.request import (
     BBox,
+    WKT,
+    Radius,
     Collection,
     LinkType,
     Request,
@@ -493,6 +495,111 @@ def test_with_shapefile(examples_dir):
     assert 'Content-Disposition: form-data; name="subset"\r\n\r\nlon(-107:-105)' in post_body
 
     assert actual_job_id == job_id
+
+
+def expected_edr_submit_url(collection_id, route):
+    return (
+        f'https://harmony.earthdata.nasa.gov/ogc-api-edr/1.1.0/collections/{collection_id}/{route}'
+    )
+
+
+@responses.activate
+def test_with_radius():
+    collection = Collection(id='C1234088182-EEDTEST')
+    request = Request(
+        collection=collection,
+        spatial=Radius('POINT(-150 62)', 500, 'km'),
+        temporal={'start': dt.datetime(2020, 1, 1), 'stop': dt.datetime(2020, 1, 31)},
+        format='image/tiff',
+    )
+    job_id = '21469294-d6f7-42cc-89f2-c81990a5d7f4'
+    responses.add(
+        responses.POST,
+        expected_edr_submit_url(collection.id, 'radius'),
+        status=200,
+        json=expected_job(collection.id, job_id),
+    )
+
+    actual_job_id = Client(should_validate_auth=False).submit(request)
+
+    assert len(responses.calls) == 1
+    post_request = responses.calls[0].request
+    assert post_request.url == expected_edr_submit_url(collection.id, 'radius')
+    assert post_request.headers['Content-Type'] == 'application/json'
+    body = json.loads(post_request.body)
+    assert body['coords'] == 'POINT(-150 62)'
+    assert body['within'] == 500
+    assert body['within-units'] == 'km'
+    assert body['datetime'] == '2020-01-01T00:00:00Z/2020-01-31T00:00:00Z'
+    assert body['f'] == 'image/tiff'
+    assert body['parameter-name'] == ['all']
+    assert body['forceAsync'] == 'true'
+    assert actual_job_id == job_id
+
+
+@responses.activate
+def test_with_radius_around_multipoint():
+    collection = Collection(id='C1234088182-EEDTEST')
+    request = Request(
+        collection=collection,
+        spatial=Radius('MULTIPOINT((-150 62),(-147.7 64.8))', within=10.5, within_units='mi'),
+    )
+    job_id = '21469294-d6f7-42cc-89f2-c81990a5d7f4'
+    responses.add(
+        responses.POST,
+        expected_edr_submit_url(collection.id, 'radius'),
+        status=200,
+        json=expected_job(collection.id, job_id),
+    )
+
+    Client(should_validate_auth=False).submit(request)
+
+    body = json.loads(responses.calls[0].request.body)
+    assert body['coords'] == 'MULTIPOINT((-150 62),(-147.7 64.8))'
+    assert body['within'] == 10.5
+    assert body['within-units'] == 'mi'
+
+
+@pytest.mark.parametrize(
+    'spatial, route',
+    [
+        (WKT('POINT(-150 62)'), 'position'),
+        (WKT('POLYGON((30 10, 40 40, 20 40, 10 20, 30 10))'), 'area'),
+        (WKT('LINESTRING(30 10, 10 30, 40 40)'), 'trajectory'),
+        (Radius('POINT(-150 62)', 500), 'radius'),
+    ],
+)
+def test_edr_submit_url(spatial, route):
+    collection = Collection(id='C1234088182-EEDTEST')
+    request = Request(collection=collection, spatial=spatial)
+
+    url = Client(should_validate_auth=False)._submit_url(request)
+
+    assert url == expected_edr_submit_url(collection.id, route)
+
+
+def test_request_as_url_with_radius():
+    collection = Collection(id='C1234088182-EEDTEST')
+    request = Request(collection=collection, spatial=Radius('POINT(-150 62)', 500, 'km'))
+
+    url = Client(should_validate_auth=False).request_as_url(request)
+    parsed = urllib.parse.urlparse(url)
+    query = urllib.parse.parse_qs(parsed.query)
+
+    assert f'{parsed.scheme}://{parsed.netloc}{parsed.path}' == expected_edr_submit_url(
+        collection.id, 'radius'
+    )
+    assert query['coords'] == ['POINT(-150 62)']
+    assert query['within'] == ['500']
+    assert query['within-units'] == ['km']
+
+
+def test_with_invalid_radius_request():
+    collection = Collection(id='C1234088182-EEDTEST')
+    request = Request(collection=collection, spatial=Radius('POINT(-150 62)', -1))
+
+    with pytest.raises(Exception, match='Radius within must be a positive number'):
+        Client(should_validate_auth=False).submit(request)
 
 
 def test_with_invalid_request():

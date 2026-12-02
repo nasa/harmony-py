@@ -27,9 +27,13 @@ The classes in the ``harmony`` package that are used for crafting a request, sub
 
 .. autoclass:: harmony.Client
 
-When creating a request, the ``BBox`` and ``Collection`` classes are used to create a valid request.
+When creating a request, the ``BBox``, ``WKT``, ``Radius`` and ``Collection`` classes are used to create a valid request.
 
 .. autoclass:: harmony.BBox
+
+.. autoclass:: harmony.WKT
+
+.. autoclass:: harmony.Radius
 
 .. autoclass:: harmony.Collection
 

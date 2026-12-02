@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+import math
 import os
 from shapely.lib import ShapelyError
 from shapely.wkt import loads
@@ -104,6 +105,44 @@ class WKT:
             A WKT instance
         """
         self.wkt = wkt
+
+
+# Supported distance units for the radius of a Radius spatial constraint
+_radius_units = ('m', 'km', 'mi', 'ft')
+
+
+class Radius(WKT):
+    """A spatial constraint selecting the area within a given distance (radius) of a point
+    or points. The point(s) are given as a Well Known Text (WKT) POINT or MULTIPOINT, and the
+    request is submitted to the Harmony OGC EDR radius endpoint. Harmony approximates the
+    area around each point with a polygon. Areas that would contain a pole are not supported.
+
+    Example:
+        Select the area within 100 kilometers of a point::
+
+            >>> spatial = Radius('POINT(-40 10)', 100, 'km')
+
+        Select the areas within 50 miles of each of several points::
+
+            >>> spatial = Radius('MULTIPOINT((-77 38.9),(-40 10))', within=50, within_units='mi')
+
+    Args:
+        wkt: The WKT POINT or MULTIPOINT string with the (longitude latitude) of the point(s)
+        within: The radius around each point, a positive number
+        within_units: The distance units of the radius (case insensitive), one of
+          'km' (kilometers, the default), 'm' (meters), 'mi' (statute miles) or 'ft' (feet)
+
+    Returns:
+        A Radius instance
+    """
+
+    def __init__(self, wkt: str, within: float, within_units: str = 'km'):
+        super().__init__(wkt)
+        self.within = within
+        self.within_units = within_units
+
+    def __repr__(self) -> str:
+        return f'Radius: {self.wkt}, Within: {self.within} {self.within_units}'
 
 
 class Dimension:
@@ -231,6 +270,23 @@ def is_wkt_valid(wkt_string: str) -> bool:
         return False
 
 
+def _wkt_geometry_type(wkt_string: str) -> Optional[str]:
+    """Returns the geometry type (e.g. 'Point') of the WKT string, or None if it is invalid."""
+    try:
+        return loads(wkt_string).geom_type
+    except (ShapelyError, ValueError, NotImplementedError):
+        return None
+
+
+def _is_positive_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value > 0
+    )
+
+
 class Request(OgcBaseRequest):
     """A Harmony request with the CMR collection and various parameters expressing
     how the data is to be transformed.
@@ -238,8 +294,8 @@ class Request(OgcBaseRequest):
     Args:
         collection: The CMR collection that should be queried
 
-        spatial: Bounding box spatial constraints on the data or Well Known Text (WKT) string
-          describing the spatial constraints.
+        spatial: Bounding box spatial constraints on the data, Well Known Text (WKT) string
+          describing the spatial constraints, or a Radius around a WKT point or points.
 
         temporal: Date/time constraints on the data provided as a dict mapping "start" and "stop"
           keys to corresponding start/stop datetime.datetime objects
@@ -309,7 +365,7 @@ class Request(OgcBaseRequest):
         self,
         collection: Collection,
         *,
-        spatial: Union[BBox, WKT] = None,
+        spatial: Union[BBox, WKT, Radius] = None,
         temporal: Mapping[str, datetime] = None,
         dimensions: List[Dimension] = None,
         extend: List[str] = None,
@@ -390,6 +446,26 @@ class Request(OgcBaseRequest):
             self.spatial_validations = [
                 (lambda s: is_wkt_valid(s.wkt), f'WKT {spatial.wkt} is invalid'),
             ]
+            if isinstance(spatial, Radius):
+                self.spatial_validations += [
+                    (
+                        # An invalid WKT is already reported by the validation above
+                        lambda s: _wkt_geometry_type(s.wkt) in (None, 'Point', 'MultiPoint'),
+                        f'Radius WKT must be a POINT or MULTIPOINT, but was: {spatial.wkt}',
+                    ),
+                    (
+                        lambda s: _is_positive_number(s.within),
+                        f'Radius within must be a positive number, but was: {spatial.within}',
+                    ),
+                    (
+                        lambda s: (
+                            isinstance(s.within_units, str)
+                            and s.within_units.lower() in _radius_units
+                        ),
+                        f'Radius within_units must be one of {", ".join(_radius_units)}, '
+                        f'but was: {spatial.within_units}',
+                    ),
+                ]
         else:
             self.variable_name_to_query_param = {
                 'crs': 'outputcrs',

@@ -66,6 +66,7 @@ from harmony.request import (
     Collection,
     BBox,
     WKT,
+    Radius,
     LinkType,
     _shapefile_exts_to_mimes,
     BaseRequest,
@@ -330,6 +331,12 @@ class Client:
         """Returns the HTTP method to use for the given request."""
         return request.http_method.value
 
+    def _edr_route(self, spatial: WKT) -> str:
+        """Returns the EDR route for the given WKT spatial constraint."""
+        if isinstance(spatial, Radius):
+            return 'radius'
+        return self._wkt_to_edr_route(spatial.wkt)
+
     def _wkt_to_edr_route(self, wkt_string: str) -> str:
         """Returns the EDR route for the given WKT string."""
         # Load the WKT string into a Shapely geometry object
@@ -352,7 +359,7 @@ class Client:
                     f'{self.config.root_url}'
                     f'/ogc-api-edr/1.1.0/collections'
                     f'/{request.collection.id}'
-                    f'/{self._wkt_to_edr_route(request.spatial.wkt)}'
+                    f'/{self._edr_route(request.spatial)}'
                 )
             else:
                 return (
@@ -417,6 +424,9 @@ class Client:
                 params['forceAsync'] = 'true'
                 if request.spatial:
                     params['coords'] = request.spatial.wkt
+                if isinstance(request.spatial, Radius):
+                    params['within'] = request.spatial.within
+                    params['within-units'] = request.spatial.within_units
                 if request.temporal:
                     params['datetime'] = temporal_to_edr_datetime(request.temporal)
 
