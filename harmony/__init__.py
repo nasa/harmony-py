@@ -9,6 +9,7 @@ from harmony.config import Environment
 from harmony.request import (
     BBox,
     WKT,
+    Radius,
     Collection,
     LinkType,
     Dimension,

@@ -6,6 +6,7 @@ import pytest
 from harmony.request import (
     BBox,
     WKT,
+    Radius,
     Collection,
     OgcBaseRequest,
     Request,
@@ -228,6 +229,76 @@ def test_request_spatial_error_messages(key, value, message):
 
     assert not request.is_valid()
     assert message in messages
+
+
+@pytest.mark.parametrize(
+    'radius',
+    [
+        Radius('POINT(-40 10)', 100),
+        Radius('POINT(-40 10)', 100, 'km'),
+        Radius('POINT(-40 10)', 0.5, 'm'),
+        Radius('POINT(-40 10)', 25, 'mi'),
+        Radius('POINT(-40 10)', 1000, 'ft'),
+        Radius('POINT(-40 10)', 100, 'KM'),
+        Radius('MULTIPOINT((-77 38.9),(-40 10))', within=50, within_units='mi'),
+    ],
+)
+def test_request_spatial_radius(radius):
+    request = Request(Collection('foo'), spatial=radius)
+    assert request.is_valid()
+    assert request.is_edr_request()
+
+
+def test_radius_defaults_to_kilometers():
+    radius = Radius('POINT(-40 10)', 100)
+    assert radius.wkt == 'POINT(-40 10)'
+    assert radius.within == 100
+    assert radius.within_units == 'km'
+
+
+@pytest.mark.parametrize(
+    'radius, message',
+    [
+        (
+            Radius('POLYGON((30 10, 40 40, 20 40, 10 20, 30 10))', 100),
+            'Radius WKT must be a POINT or MULTIPOINT, but was: '
+            'POLYGON((30 10, 40 40, 20 40, 10 20, 30 10))',
+        ),
+        (
+            Radius('LINESTRING(30 10, 10 30, 40 40)', 100),
+            'Radius WKT must be a POINT or MULTIPOINT, but was: LINESTRING(30 10, 10 30, 40 40)',
+        ),
+        (Radius('APOINT(0 51.48)', 100), 'WKT APOINT(0 51.48) is invalid'),
+        (Radius('POINT(-40 10)', 0), 'Radius within must be a positive number, but was: 0'),
+        (Radius('POINT(-40 10)', -5), 'Radius within must be a positive number, but was: -5'),
+        (
+            Radius('POINT(-40 10)', float('inf')),
+            'Radius within must be a positive number, but was: inf',
+        ),
+        (Radius('POINT(-40 10)', '100'), 'Radius within must be a positive number, but was: 100'),
+        (Radius('POINT(-40 10)', True), 'Radius within must be a positive number, but was: True'),
+        (Radius('POINT(-40 10)', None), 'Radius within must be a positive number, but was: None'),
+        (
+            Radius('POINT(-40 10)', 100, 'miles'),
+            'Radius within_units must be one of m, km, mi, ft, but was: miles',
+        ),
+        (
+            Radius('POINT(-40 10)', 100, None),
+            'Radius within_units must be one of m, km, mi, ft, but was: None',
+        ),
+    ],
+)
+def test_request_spatial_radius_error_messages(radius, message):
+    request = Request(Collection('foo'), spatial=radius)
+    messages = request.error_messages()
+
+    assert not request.is_valid()
+    assert message in messages
+
+
+def test_request_spatial_radius_invalid_wkt_reports_only_invalid_wkt():
+    request = Request(Collection('foo'), spatial=Radius('APOINT(0 51.48)', 100))
+    assert request.error_messages() == ['WKT APOINT(0 51.48) is invalid']
 
 
 @pytest.mark.parametrize(
