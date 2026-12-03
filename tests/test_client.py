@@ -2320,6 +2320,33 @@ def test_request_as_curl_post(examples_dir):
     assert '-X POST' in curl_command
 
 
+def test_request_as_curl_leaves_out_cookies_for_other_hosts():
+    request = Request(collection=Collection(id='C1940468263-POCLOUD'))
+    client = Client(should_validate_auth=False)
+    cookies = client._session().cookies
+    cookies.set('token', 'harmony-token-value', domain='harmony.earthdata.nasa.gov')
+    cookies.set('session', 'other-host-session-value', domain='data.example.com')
+
+    curl_command = client.request_as_curl(request)
+
+    assert "-H 'Cookie: token=*****'" in curl_command
+    assert 'other-host-session-value' not in curl_command
+    assert cookies.get('token') == 'harmony-token-value'
+
+
+def test_request_as_curl_masks_each_cookie_with_token_in_its_name():
+    request = Request(collection=Collection(id='C1940468263-POCLOUD'))
+    client = Client(should_validate_auth=False)
+    cookies = client._session().cookies
+    cookies.set('urs-access-token', 'access-token-value', domain='harmony.earthdata.nasa.gov')
+    cookies.set('state', 'state-value', domain='harmony.earthdata.nasa.gov')
+
+    curl_command = client.request_as_curl(request)
+
+    cookie_header = re.search(r"-H 'Cookie: ([^']*)'", curl_command).group(1)
+    assert sorted(cookie_header.split('; ')) == ['state=state-value', 'urs-access-token=*****']
+
+
 def test_request_as_url():
     collection = Collection(id='C1940468263-POCLOUD')
     request = Request(collection=collection, spatial=BBox(-107, 40, -105, 42))

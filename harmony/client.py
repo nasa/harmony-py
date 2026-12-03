@@ -664,8 +664,8 @@ class Client:
     def request_as_curl(self, request: BaseRequest) -> str:
         """Returns a curl command representation of the given request.
         **Note** Authorization headers will be masked to reduce risk of
-        accidental exposure. Also, cookies containing the string 'token'
-        will be removed from the curl command.
+        accidental exposure. Also, the values of cookies whose names contain
+        the string 'token' will be masked in the curl command.
 
         Args:
             request: The Request to build a curl command for
@@ -677,9 +677,13 @@ class Client:
         if 'Authorization' in prepped_request.headers:
             prepped_request.headers['Authorization'] = '*****'
         if 'Cookie' in prepped_request.headers and 'token' in prepped_request.headers['Cookie']:
-            cooks = self._session().cookies.get_dict()
+            # Copy the jar rather than flattening it to a dict, so that each cookie keeps
+            # its domain and path and only the cookies sent with this request are included.
+            cooks = self._session().cookies.copy()
+            for cookie in cooks:
+                if 'token' in cookie.name:
+                    cookie.value = '*****'
             del prepped_request.headers['Cookie']
-            cooks['token'] = '*****'
             prepped_request.prepare_cookies(cooks)
         return curlify.to_curl(prepped_request)
 
