@@ -93,7 +93,7 @@ include = ["harmony", "harmony.*"]
 line-length = 99
 
 [tool.ruff.lint]
-select = ["E", "F", "W"]
+select = ["E", "F", "W", "UP"]
 ignore = ["F401"]
 
 [tool.ruff.format]
