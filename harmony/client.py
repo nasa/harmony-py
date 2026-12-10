@@ -41,18 +41,11 @@ from datetime import date, datetime
 from shapely.wkt import loads
 from typing import (
     Any,
-    ContextManager,
-    Dict,
     IO,
-    Iterator,
-    List,
-    Mapping,
     NamedTuple,
-    Optional,
-    Tuple,
-    Generator,
-    Union,
+    ContextManager,
 )
+from collections.abc import Iterator, Mapping, Generator
 from collections import defaultdict
 from urllib import parse
 

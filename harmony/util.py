@@ -1,6 +1,6 @@
 import csv
 from os.path import basename
-from typing import Any, List, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 import requests

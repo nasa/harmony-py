@@ -6,17 +6,10 @@ from shapely.lib import ShapelyError
 from shapely.wkt import loads
 from typing import (
     Any,
-    ContextManager,
     IO,
-    Iterator,
-    List,
-    Mapping,
     NamedTuple,
-    Optional,
-    Tuple,
-    Generator,
-    Union,
 )
+from collections.abc import Iterator, Mapping, Generator
 
 
 class Collection:
