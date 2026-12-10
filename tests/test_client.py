@@ -1885,7 +1885,7 @@ def extra_links_for_iteration(link_type: str):
 
 # this function provides a different value for subsequent calls to _get_json to simulate
 # changing status page
-def side_effect_for_get_json(extra_links) -> List[str]:
+def side_effect_for_get_json(extra_links) -> list[str]:
     status_running1 = expected_job('C123', 'abc123')
     status_running1['links'].append(extra_links[0])
     status_running2 = copy.deepcopy(status_running1)
@@ -1997,7 +1997,7 @@ def test_iterator(link_type, mocker):
 
 # this function provides a different value for subsequent calls to _get_json to simulate
 # changing status page - in this case the status changes from 'running' to 'failed'
-def side_effect_for_get_json_failed_job(extra_links) -> List[dict]:
+def side_effect_for_get_json_failed_job(extra_links) -> list[dict]:
     status_running = expected_job('C123', 'foo123')
     status_running['links'].append(extra_links[0])
     status_failed = copy.deepcopy(status_running)

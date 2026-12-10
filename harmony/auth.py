@@ -62,7 +62,7 @@ class SessionWithHeaderRedirection(Session):
         auth: A tuple of the form ('edl_username', 'edl_password')
     """
 
-    def __init__(self, auth: Optional[Tuple[str, str]] = None, token: str = None) -> None:
+    def __init__(self, auth: Optional[tuple[str, str]] = None, token: str = None) -> None:
         super().__init__()
         if token:
             self.headers.update({'Authorization': f'Bearer {token}'})
@@ -104,7 +104,7 @@ class SessionWithHeaderRedirection(Session):
         return
 
 
-def create_session(config: Config, auth: Tuple[str, str] = None, token: str = None) -> Session:
+def create_session(config: Config, auth: tuple[str, str] = None, token: str = None) -> Session:
     """Creates a configured ``requests`` session.
 
     Attempts to create an authenticated session in the following order:
