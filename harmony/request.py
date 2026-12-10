@@ -365,7 +365,7 @@ class Request(OgcBaseRequest):
         self,
         collection: Collection,
         *,
-        spatial: Union[BBox, WKT, Radius] = None,
+        spatial: BBox | WKT | Radius = None,
         temporal: Mapping[str, datetime] = None,
         dimensions: list[Dimension] = None,
         extend: list[str] = None,

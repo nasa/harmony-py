@@ -1415,7 +1415,7 @@ class Client:
         return future
 
     def download_all(
-        self, job_id_or_result_json: Union[str, dict], directory: str = '', overwrite: bool = False
+        self, job_id_or_result_json: str | dict, directory: str = '', overwrite: bool = False
     ) -> Generator[Future, None, None]:
         """Using a job_id, fetches all the data files from a finished job.
 
@@ -1503,7 +1503,7 @@ class Client:
         overwrite: bool = False,
         combine_csv: str | None = None,
         include_job_id: bool = False,
-    ) -> Union[Mapping[str, list[Future]], CombinedCsvResult]:
+    ) -> Mapping[str, list[Future]] | CombinedCsvResult:
         """Downloads the output files for a batch of jobs.
 
         Each job's outputs are resolved and downloaded the same way as ``download_all()``,
