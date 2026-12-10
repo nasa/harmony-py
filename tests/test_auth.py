@@ -12,7 +12,7 @@ from harmony.auth import (
 from harmony.config import Config
 
 
-class Object(object):
+class Object:
     pass
 
 
