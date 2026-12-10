@@ -62,8 +62,8 @@ def get_json_from_response(response: Response) -> Any:
 def combine_csv_files(
     input_filenames: list[str],
     output_filename: str,
-    id_column: Optional[str] = None,
-    ids: Optional[list[str]] = None,
+    id_column: str | None = None,
+    ids: list[str] | None = None,
 ) -> None:
     """Combines CSV files into a single CSV file with one header row.
 

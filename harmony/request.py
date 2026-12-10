@@ -270,7 +270,7 @@ def is_wkt_valid(wkt_string: str) -> bool:
         return False
 
 
-def _wkt_geometry_type(wkt_string: str) -> Optional[str]:
+def _wkt_geometry_type(wkt_string: str) -> str | None:
     """Returns the geometry type (e.g. 'Point') of the WKT string, or None if it is invalid."""
     try:
         return loads(wkt_string).geom_type
@@ -379,7 +379,7 @@ class Request(OgcBaseRequest):
         max_results: int = None,
         scale_extent: list[float] = None,
         scale_size: list[float] = None,
-        shape: Optional[tuple[IO, str]] = None,
+        shape: tuple[IO, str] | None = None,
         variables: list[str] = ['all'],
         width: int = None,
         concatenate: bool = None,

@@ -237,7 +237,7 @@ class Client:
     def __init__(
         self,
         *,
-        auth: Optional[tuple[str, str]] = None,
+        auth: tuple[str, str] | None = None,
         should_validate_auth: bool = True,
         env: Environment = Environment.PROD,
         token: str | None = None,
@@ -961,7 +961,7 @@ class Client:
         job_status = self._poll_job_statuses([job_id])[job_id]
         return int(job_status['progress']), job_status['status']
 
-    def _poll_status_and_message(self, job_id: str) -> tuple[int, str, Optional[str]]:
+    def _poll_status_and_message(self, job_id: str) -> tuple[int, str, str | None]:
         """Polls a job's progress and status via the lightweight batch status endpoint.
 
         Once the job reaches a terminal status, makes one additional call to
@@ -1501,7 +1501,7 @@ class Client:
         job_ids: list[str],
         directory: str = '',
         overwrite: bool = False,
-        combine_csv: Optional[str] = None,
+        combine_csv: str | None = None,
         include_job_id: bool = False,
     ) -> Union[Mapping[str, list[Future]], CombinedCsvResult]:
         """Downloads the output files for a batch of jobs.

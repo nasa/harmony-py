@@ -62,7 +62,7 @@ class SessionWithHeaderRedirection(Session):
         auth: A tuple of the form ('edl_username', 'edl_password')
     """
 
-    def __init__(self, auth: Optional[tuple[str, str]] = None, token: str = None) -> None:
+    def __init__(self, auth: tuple[str, str] | None = None, token: str = None) -> None:
         super().__init__()
         if token:
             self.headers.update({'Authorization': f'Bearer {token}'})
