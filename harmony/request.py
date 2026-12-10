@@ -196,7 +196,7 @@ _shapefile_exts_to_mimes = {
     'shz': 'application/shapefile+zip',
     'zip': 'application/shapefile+zip',
 }
-_valid_shapefile_exts = ', '.join((_shapefile_exts_to_mimes.keys()))
+_valid_shapefile_exts = ', '.join(_shapefile_exts_to_mimes.keys())
 
 
 class HttpMethod(Enum):
