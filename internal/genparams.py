@@ -33,7 +33,7 @@ def param_docstring(yaml_param):
 
 
 def main(schema_filename: str):
-    with open(schema_filename, 'r') as schema:
+    with open(schema_filename) as schema:
         api = yaml.load(schema, Loader=yaml.Loader)
 
         do_not_generate = ['collectionId', 'subset']
