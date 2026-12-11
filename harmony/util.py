@@ -1,6 +1,6 @@
 import csv
 from os.path import basename
-from typing import Any, List, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 import requests
@@ -60,10 +60,10 @@ def get_json_from_response(response: Response) -> Any:
 
 
 def combine_csv_files(
-    input_filenames: List[str],
+    input_filenames: list[str],
     output_filename: str,
-    id_column: Optional[str] = None,
-    ids: Optional[List[str]] = None,
+    id_column: str | None = None,
+    ids: list[str] | None = None,
 ) -> None:
     """Combines CSV files into a single CSV file with one header row.
 

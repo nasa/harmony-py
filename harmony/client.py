@@ -36,23 +36,15 @@ from urllib3.util.retry import Retry
 from requests.exceptions import JSONDecodeError
 import requests.models
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, AbstractContextManager
 from datetime import date, datetime
 from shapely.wkt import loads
 from typing import (
     Any,
-    ContextManager,
-    Dict,
     IO,
-    Iterator,
-    List,
-    Mapping,
     NamedTuple,
-    Optional,
-    Tuple,
-    Generator,
-    Union,
 )
+from collections.abc import Iterator, Mapping, Generator
 from collections import defaultdict
 from urllib import parse
 
@@ -135,8 +127,8 @@ class BatchStatus(NamedTuple):
     than raising a ``KeyError``.
     """
 
-    counts: Dict[str, int]
-    job_ids: Dict[str, List[str]]
+    counts: dict[str, int]
+    job_ids: dict[str, list[str]]
 
 
 class CombinedCsvResult(NamedTuple):
@@ -148,7 +140,7 @@ class CombinedCsvResult(NamedTuple):
     """
 
     filename: str
-    job_ids_without_outputs: List[str]
+    job_ids_without_outputs: list[str]
 
 
 class ProcessingFailedException(Exception):
@@ -173,7 +165,7 @@ class BatchSubmissionException(Exception):
     submitted, in batch order, ready to pass to ``wait_for_batch()`` and ``download_batch()``.
     """
 
-    def __init__(self, results: List[Any], errors: Dict[int, Exception]):
+    def __init__(self, results: list[Any], errors: dict[int, Exception]):
         """Constructs the exception
         Args:
             results: One result per request in the batch, in the same order as the
@@ -237,7 +229,7 @@ class Client:
     def __init__(
         self,
         *,
-        auth: Optional[Tuple[str, str]] = None,
+        auth: tuple[str, str] | None = None,
         should_validate_auth: bool = True,
         env: Environment = Environment.PROD,
         token: str | None = None,
@@ -300,7 +292,7 @@ class Client:
         # See _host_lock().
         self._authenticated_hosts = set()
         self._host_locks_guard = threading.Lock()
-        self._host_locks: Dict[str, threading.Lock] = {}
+        self._host_locks: dict[str, threading.Lock] = {}
 
         if should_validate_auth:
             validate_auth(self.config, self._session())
@@ -545,7 +537,7 @@ class Client:
             return []
 
     @contextmanager
-    def _files(self, request) -> ContextManager[Mapping[str, Any]]:
+    def _files(self, request) -> AbstractContextManager[Mapping[str, Any]]:
         """Creates a dictionary of multipart file POST parameters from the given request."""
         file_param_names = ['shapefile']
         file_params = dict([pv for pv in request.parameter_values() if pv[0] in file_param_names])
@@ -566,7 +558,7 @@ class Client:
             for f in files:
                 f.close()
 
-    def _params_dict_to_files(self, params: Mapping[str, Any]) -> List[Tuple[None, str, None]]:
+    def _params_dict_to_files(self, params: Mapping[str, Any]) -> list[tuple[None, str, None]]:
         """Returns the given parameter mapping as a list of tuples suitable for multipart POST
         Args:
             params: A dictionary of parameter mappings as returned by self._params(request)
@@ -742,7 +734,7 @@ class Client:
         else:
             self._handle_error_response(response)
 
-    def submit_batch(self, requests: List[BaseRequest]) -> List[any]:
+    def submit_batch(self, requests: list[BaseRequest]) -> list[any]:
         """Submits a batch of requests to Harmony concurrently.
 
         This is a convenience wrapper around calling ``submit()`` once per request, useful
@@ -895,7 +887,7 @@ class Client:
             else:
                 response.raise_for_status()
 
-    def progress(self, job_id: str) -> Tuple[int, str, str]:
+    def progress(self, job_id: str) -> tuple[int, str, str]:
         """Retrieve a submitted job's completion status in percent.
 
         Args:
@@ -917,7 +909,7 @@ class Client:
         else:
             self._handle_error_response(response)
 
-    def _poll_job_statuses(self, job_ids: List[str]) -> dict:
+    def _poll_job_statuses(self, job_ids: list[str]) -> dict:
         """Fetches status and progress for a batch of jobs using the lightweight batch
         status endpoint, making as few HTTP calls as possible.
 
@@ -947,7 +939,7 @@ class Client:
                 self._handle_error_response(response)
         return statuses
 
-    def _poll_progress(self, job_id: str) -> Tuple[int, str]:
+    def _poll_progress(self, job_id: str) -> tuple[int, str]:
         """Fetches a single job's progress and status via the lightweight batch status
         endpoint.
 
@@ -961,7 +953,7 @@ class Client:
         job_status = self._poll_job_statuses([job_id])[job_id]
         return int(job_status['progress']), job_status['status']
 
-    def _poll_status_and_message(self, job_id: str) -> Tuple[int, str, Optional[str]]:
+    def _poll_status_and_message(self, job_id: str) -> tuple[int, str, str | None]:
         """Polls a job's progress and status via the lightweight batch status endpoint.
 
         Once the job reaches a terminal status, makes one additional call to
@@ -1047,7 +1039,7 @@ class Client:
                     running_w_errors_logged = True
                 time.sleep(self.check_interval)
 
-    def wait_for_batch(self, job_ids: List[str], show_progress: bool = False) -> BatchStatus:
+    def wait_for_batch(self, job_ids: list[str], show_progress: bool = False) -> BatchStatus:
         """Waits for a batch of jobs to each reach a terminal state, polling all of them in
         as few HTTP calls as possible rather than polling one job at a time.
 
@@ -1415,7 +1407,7 @@ class Client:
         return future
 
     def download_all(
-        self, job_id_or_result_json: Union[str, dict], directory: str = '', overwrite: bool = False
+        self, job_id_or_result_json: str | dict, directory: str = '', overwrite: bool = False
     ) -> Generator[Future, None, None]:
         """Using a job_id, fetches all the data files from a finished job.
 
@@ -1479,7 +1471,7 @@ class Client:
 
     def _download_job_files(
         self, job_id: str, directory: str = '', overwrite: bool = False
-    ) -> List[Future]:
+    ) -> list[Future]:
         """Blocks until the given job finishes processing, then submits downloads for all of
         its output files.
 
@@ -1498,12 +1490,12 @@ class Client:
 
     def download_batch(
         self,
-        job_ids: List[str],
+        job_ids: list[str],
         directory: str = '',
         overwrite: bool = False,
-        combine_csv: Optional[str] = None,
+        combine_csv: str | None = None,
         include_job_id: bool = False,
-    ) -> Union[Mapping[str, List[Future]], CombinedCsvResult]:
+    ) -> Mapping[str, list[Future]] | CombinedCsvResult:
         """Downloads the output files for a batch of jobs.
 
         Each job's outputs are resolved and downloaded the same way as ``download_all()``,
@@ -1566,7 +1558,7 @@ class Client:
 
     def _download_batch_as_combined_csv(
         self,
-        job_ids: List[str],
+        job_ids: list[str],
         directory: str,
         overwrite: bool,
         combine_csv: str,
@@ -1656,7 +1648,7 @@ class Client:
     def download_intermediate_files(
         self,
         job_id: str,
-        work_items: List[int],
+        work_items: list[int],
         include_inputs: bool = True,
         include_outputs: bool = True,
         directory: str = '',

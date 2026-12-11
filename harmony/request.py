@@ -6,17 +6,10 @@ from shapely.lib import ShapelyError
 from shapely.wkt import loads
 from typing import (
     Any,
-    ContextManager,
     IO,
-    Iterator,
-    List,
-    Mapping,
     NamedTuple,
-    Optional,
-    Tuple,
-    Generator,
-    Union,
 )
+from collections.abc import Iterator, Mapping, Generator
 
 
 class Collection:
@@ -196,7 +189,7 @@ _shapefile_exts_to_mimes = {
     'shz': 'application/shapefile+zip',
     'zip': 'application/shapefile+zip',
 }
-_valid_shapefile_exts = ', '.join((_shapefile_exts_to_mimes.keys()))
+_valid_shapefile_exts = ', '.join(_shapefile_exts_to_mimes.keys())
 
 
 class HttpMethod(Enum):
@@ -223,7 +216,7 @@ class BaseRequest:
     def __init__(self, *, http_method: HttpMethod = HttpMethod.GET):
         self.http_method = http_method
 
-    def error_messages(self) -> List[str]:
+    def error_messages(self) -> list[str]:
         """A list of error messages, if any, for the request.
         Validation of request parameters should go here.
         Returns the list of validation error messages back if any"""
@@ -233,7 +226,7 @@ class BaseRequest:
         """Determines if the request and its parameters are valid."""
         return len(self.error_messages()) == 0
 
-    def parameter_values(self) -> List[Tuple[str, Any]]:
+    def parameter_values(self) -> list[tuple[str, Any]]:
         """Returns tuples of each query parameter that has been set and its value."""
         pvs = [
             (param, getattr(self, variable))
@@ -270,7 +263,7 @@ def is_wkt_valid(wkt_string: str) -> bool:
         return False
 
 
-def _wkt_geometry_type(wkt_string: str) -> Optional[str]:
+def _wkt_geometry_type(wkt_string: str) -> str | None:
     """Returns the geometry type (e.g. 'Point') of the WKT string, or None if it is invalid."""
     try:
         return loads(wkt_string).geom_type
@@ -365,29 +358,29 @@ class Request(OgcBaseRequest):
         self,
         collection: Collection,
         *,
-        spatial: Union[BBox, WKT, Radius] = None,
+        spatial: BBox | WKT | Radius = None,
         temporal: Mapping[str, datetime] = None,
-        dimensions: List[Dimension] = None,
-        extend: List[str] = None,
+        dimensions: list[Dimension] = None,
+        extend: list[str] = None,
         crs: str = None,
         destination_url: str = None,
         format: str = None,
-        granule_id: List[str] = None,
-        granule_name: List[str] = None,
+        granule_id: list[str] = None,
+        granule_name: list[str] = None,
         height: int = None,
         interpolation: str = None,
         max_results: int = None,
-        scale_extent: List[float] = None,
-        scale_size: List[float] = None,
-        shape: Optional[Tuple[IO, str]] = None,
-        variables: List[str] = ['all'],
+        scale_extent: list[float] = None,
+        scale_size: list[float] = None,
+        shape: tuple[IO, str] | None = None,
+        variables: list[str] = ['all'],
         width: int = None,
         concatenate: bool = None,
         average: str = None,
         skip_preview: bool = None,
         ignore_errors: bool = None,
         grid: str = None,
-        labels: List[str] = None,
+        labels: list[str] = None,
         pixel_subset: bool = None,
         service_id: str = None,
     ):
@@ -561,7 +554,7 @@ class Request(OgcBaseRequest):
             ),
         ]
 
-    def _shape_error_messages(self, shape) -> List[str]:
+    def _shape_error_messages(self, shape) -> list[str]:
         """Returns a list of error message for the provided shape."""
         if not shape:
             return []
@@ -582,7 +575,7 @@ class Request(OgcBaseRequest):
         i.e. Spatial is WKT."""
         return isinstance(self.spatial, WKT)
 
-    def error_messages(self) -> List[str]:
+    def error_messages(self) -> list[str]:
         """A list of error messages, if any, for the request."""
         spatial_msgs = []
         temporal_msgs = []
@@ -633,7 +626,7 @@ class CapabilitiesRequest(BaseRequest):
             'capabilities_version': 'version',
         }
 
-    def error_messages(self) -> List[str]:
+    def error_messages(self) -> list[str]:
         """A list of error messages, if any, for the request."""
         error_msgs = []
         if self.collection_id is None and self.short_name is None:
@@ -659,7 +652,7 @@ class AddLabelsRequest(BaseRequest):
         AddLabelsRequest: An instance of the request configured with the provided parameters.
     """
 
-    def __init__(self, *, labels: List[str], job_ids: List[str]):
+    def __init__(self, *, labels: list[str], job_ids: list[str]):
         super().__init__(http_method=HttpMethod.PUT)
         self.labels = labels
         self.job_ids = job_ids
@@ -681,7 +674,7 @@ class DeleteLabelsRequest(BaseRequest):
         DeleteLabelsRequest: An instance of the request configured with the provided parameters.
     """
 
-    def __init__(self, *, labels: List[str], job_ids: List[str]):
+    def __init__(self, *, labels: list[str], job_ids: list[str]):
         super().__init__(http_method=HttpMethod.DELETE)
         self.labels = labels
         self.job_ids = job_ids
@@ -709,7 +702,7 @@ class JobsRequest(BaseRequest):
         *,
         page: int | None = None,
         limit: int | None = None,
-        labels: List[str] | None = None,
+        labels: list[str] | None = None,
     ):
         super().__init__()
         self.page = page
@@ -754,8 +747,8 @@ class StepsRequest(BaseRequest):
         *,
         job_id: str,
         step: int | None = None,
-        status: str | List[str] | None = None,
-        work_item: int | List[int] | None = None,
+        status: str | list[str] | None = None,
+        work_item: int | list[int] | None = None,
         limit: int | None = None,
         resolve_files: bool | None = None,
         wi_limit: int | None = None,
@@ -784,7 +777,7 @@ class StepsRequest(BaseRequest):
             'wi_limit': 'wiLimit',
         }
 
-    def error_messages(self) -> List[str]:
+    def error_messages(self) -> list[str]:
         """A list of error messages, if any, for the request."""
         error_msgs = []
         if self.resolve_files and self.work_item is None:
@@ -792,7 +785,7 @@ class StepsRequest(BaseRequest):
 
         return error_msgs
 
-    def parameter_values(self) -> List[Tuple[str, Any]]:
+    def parameter_values(self) -> list[tuple[str, Any]]:
         """Turn calling arguments into correct queryParams for step endpoint.
 
         The step endpoint has dynamically generated query params.

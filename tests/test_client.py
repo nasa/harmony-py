@@ -7,7 +7,6 @@ import os
 import re
 import threading
 import time
-from typing import List
 import urllib.parse
 import pathlib
 
@@ -953,9 +952,7 @@ def test_poll_job_statuses():
         ],
         'notFoundJobIDs': [],
     }
-    responses.add(
-        responses.POST, expected_job_status_batch_url(), status=200, json=exp_body
-    )
+    responses.add(responses.POST, expected_job_status_batch_url(), status=200, json=exp_body)
 
     statuses = Client(should_validate_auth=False)._poll_job_statuses(job_ids)
 
@@ -981,9 +978,7 @@ def test_poll_job_statuses_chunks_large_batches():
         }
         return (200, {}, json.dumps(body))
 
-    responses.add_callback(
-        responses.POST, expected_job_status_batch_url(), callback=make_response
-    )
+    responses.add_callback(responses.POST, expected_job_status_batch_url(), callback=make_response)
 
     statuses = Client(should_validate_auth=False)._poll_job_statuses(job_ids)
 
@@ -1000,9 +995,7 @@ def test_poll_job_statuses_raises_on_not_found():
         'jobStatuses': [{'jobID': 'job-1', 'status': 'successful', 'progress': 100}],
         'notFoundJobIDs': ['missing-job'],
     }
-    responses.add(
-        responses.POST, expected_job_status_batch_url(), status=200, json=exp_body
-    )
+    responses.add(responses.POST, expected_job_status_batch_url(), status=200, json=exp_body)
 
     with pytest.raises(Exception, match='missing-job'):
         Client(should_validate_auth=False)._poll_job_statuses(job_ids)
@@ -1345,9 +1338,7 @@ def test_result_url_paging(mocker, show_progress, link_type):
         (2, 5, 2),
     ],
 )
-def test_result_urls_with_page_and_limit_builds_query_params(
-    mocker, page, limit, expected_page
-):
+def test_result_urls_with_page_and_limit_builds_query_params(mocker, page, limit, expected_page):
     collection = Collection(id='C1940468263-POCLOUD')
     job_id = '1234'
     expected_json = expected_job(collection.id, job_id, LinkType.https)
@@ -1885,7 +1876,7 @@ def extra_links_for_iteration(link_type: str):
 
 # this function provides a different value for subsequent calls to _get_json to simulate
 # changing status page
-def side_effect_for_get_json(extra_links) -> List[str]:
+def side_effect_for_get_json(extra_links) -> list[str]:
     status_running1 = expected_job('C123', 'abc123')
     status_running1['links'].append(extra_links[0])
     status_running2 = copy.deepcopy(status_running1)
@@ -1997,7 +1988,7 @@ def test_iterator(link_type, mocker):
 
 # this function provides a different value for subsequent calls to _get_json to simulate
 # changing status page - in this case the status changes from 'running' to 'failed'
-def side_effect_for_get_json_failed_job(extra_links) -> List[dict]:
+def side_effect_for_get_json_failed_job(extra_links) -> list[dict]:
     status_running = expected_job('C123', 'foo123')
     status_running['links'].append(extra_links[0])
     status_failed = copy.deepcopy(status_running)
@@ -2301,9 +2292,12 @@ def test_session_retry_configuration():
 def test_retry_backoff_never_exceeds_five_seconds():
     """Even with exponential growth and jitter, no single retry should wait
     longer than 5 seconds, no matter how many retries have already happened."""
-    retry = Client(should_validate_auth=False)._session().get_adapter(
-        'https://harmony.earthdata.nasa.gov'
-    ).max_retries
+    retry = (
+        Client(should_validate_auth=False)
+        ._session()
+        .get_adapter('https://harmony.earthdata.nasa.gov')
+        .max_retries
+    )
 
     # total=5 means at most 5 increments are possible before retries are exhausted
     for _ in range(5):
@@ -2319,9 +2313,12 @@ def test_retry_configuration_permits_connection_error_retry_for_post():
     """Connection errors must be retryable for POST requests (submit,
     submit_batch, and batch job-status polling all issue POSTs), not just the
     GET-based endpoints that were retried before this change."""
-    retry = Client(should_validate_auth=False)._session().get_adapter(
-        'https://harmony.earthdata.nasa.gov'
-    ).max_retries
+    retry = (
+        Client(should_validate_auth=False)
+        ._session()
+        .get_adapter('https://harmony.earthdata.nasa.gov')
+        .max_retries
+    )
 
     retried = retry.increment(
         method='POST',
@@ -2339,9 +2336,7 @@ def test_submit_retries_on_5xx_then_succeeds():
     job_id = 'abcd-1234'
 
     for _ in range(3):
-        responses.add(
-            responses.POST, expected_submit_url(collection.id), status=503, json='error'
-        )
+        responses.add(responses.POST, expected_submit_url(collection.id), status=503, json='error')
     responses.add(
         responses.POST,
         expected_submit_url(collection.id),
@@ -2362,9 +2357,7 @@ def test_submit_exhausts_retries_and_raises():
 
     # total=5 retries means 6 total attempts before giving up
     for _ in range(6):
-        responses.add(
-            responses.POST, expected_submit_url(collection.id), status=502, json='error'
-        )
+        responses.add(responses.POST, expected_submit_url(collection.id), status=502, json='error')
 
     with pytest.raises(Exception) as e:
         Client(should_validate_auth=False).submit(request)
@@ -2385,12 +2378,8 @@ def test_poll_job_statuses_retries_on_5xx_then_succeeds():
     }
 
     for _ in range(2):
-        responses.add(
-            responses.POST, expected_job_status_batch_url(), status=504, json='error'
-        )
-    responses.add(
-        responses.POST, expected_job_status_batch_url(), status=200, json=exp_body
-    )
+        responses.add(responses.POST, expected_job_status_batch_url(), status=504, json='error')
+    responses.add(responses.POST, expected_job_status_batch_url(), status=200, json=exp_body)
 
     statuses = Client(should_validate_auth=False)._poll_job_statuses(job_ids)
 

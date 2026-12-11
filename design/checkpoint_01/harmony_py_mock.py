@@ -4,11 +4,11 @@ from getpass import getpass
 from halo import Halo
 
 
-class HarmonyFormat():
+class HarmonyFormat:
     zarr = None
 
 
-class Dataset():
+class Dataset:
     def __init__(self, dataset):
         self.dataset = dataset
 
@@ -22,7 +22,7 @@ class Dataset():
         pass
 
 
-class Spatial():
+class Spatial:
     def __init__(self, spatial):
         self.spatial = spatial
     
@@ -30,7 +30,7 @@ class Spatial():
         pass
 
 
-class HarmonyRequest():
+class HarmonyRequest:
 
     format = HarmonyFormat
 
