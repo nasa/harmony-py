@@ -36,14 +36,13 @@ from urllib3.util.retry import Retry
 from requests.exceptions import JSONDecodeError
 import requests.models
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, AbstractContextManager
 from datetime import date, datetime
 from shapely.wkt import loads
 from typing import (
     Any,
     IO,
     NamedTuple,
-    ContextManager,
 )
 from collections.abc import Iterator, Mapping, Generator
 from collections import defaultdict
@@ -538,7 +537,7 @@ class Client:
             return []
 
     @contextmanager
-    def _files(self, request) -> ContextManager[Mapping[str, Any]]:
+    def _files(self, request) -> AbstractContextManager[Mapping[str, Any]]:
         """Creates a dictionary of multipart file POST parameters from the given request."""
         file_param_names = ['shapefile']
         file_params = dict([pv for pv in request.parameter_values() if pv[0] in file_param_names])

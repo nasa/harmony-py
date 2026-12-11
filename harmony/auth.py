@@ -14,7 +14,7 @@ explicitly.
 """
 
 import re
-from typing import Optional, Tuple, cast
+from typing import cast
 from urllib.parse import urlparse
 
 from requests import Session
